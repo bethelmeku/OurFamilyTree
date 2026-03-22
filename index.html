@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OurFamilyTree — Your Family Tree</title>
+<meta name="description" content="OurFamilyTree — Build, share and explore your family tree. No account needed — sign in to sync across devices.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg:#0f0e17; --surface:#1a1828; --surface2:#231f35; --surface3:#2a2540;
+    --border:rgba(255,255,255,0.08); --text:#f0eeff; --text-muted:#8a84b0;
+    --accent-mom:#e8a0bf; --accent-dad:#80c8e8; --accent-both:#a8e8c0; --accent-gold:#f0c060;
+    --line-mom:#e8a0bf; --line-dad:#80c8e8; --line-both:#a8e8c0; --line-spouse:#c8b0f0;
+    --node-size:72px; --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);}
+
+  /* ══ HEADER ══ */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:11px 20px;
+    background:linear-gradient(135deg,#1a1828,#231f35);
+    border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:100;gap:10px;flex-wrap:wrap;
+  }
+  .header-left{display:flex;align-items:center;gap:11px;}
+  .logo{font-size:24px;filter:drop-shadow(0 0 8px rgba(168,232,192,.5));}
+  .brand h1{
+    font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;
+    background:linear-gradient(135deg,var(--accent-mom),var(--accent-dad));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    cursor:pointer;transition:opacity .2s;
+  }
+  .brand h1:hover{opacity:.75;}
+  .brand p{font-size:.62rem;color:var(--text-muted);letter-spacing:.1em;text-transform:uppercase;}
+  #title-edit-input{
+    display:none;background:transparent;border:none;border-bottom:1px solid var(--accent-both);
+    font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--text);width:180px;outline:none;
+  }
+
+  .header-right{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+
+  /* search */
+  .search-wrap{position:relative;}
+  .search-wrap input{
+    background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:20px;
+    color:var(--text);padding:6px 12px 6px 30px;font-size:.74rem;
+    font-family:'DM Sans',sans-serif;width:160px;outline:none;transition:border-color .2s;
+  }
+  .search-wrap input:focus{border-color:rgba(168,232,192,.4);}
+  .search-wrap::before{content:'🔍';position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:.66rem;pointer-events:none;}
+
+  /* filter */
+  .filter-bar{display:flex;gap:4px;}
+  .filter-btn{
+    padding:4px 9px;border-radius:12px;border:1px solid var(--border);
+    background:transparent;color:var(--text-muted);font-size:.64rem;
+    cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;
+  }
+  .filter-btn.active{background:rgba(255,255,255,.1);color:var(--text);}
+  .filter-btn.mom-f.active{border-color:var(--accent-mom);color:var(--accent-mom);}
+  .filter-btn.dad-f.active{border-color:var(--accent-dad);color:var(--accent-dad);}
+
+  /* buttons */
+  .btn{
+    display:flex;align-items:center;gap:4px;padding:6px 12px;border-radius:20px;border:none;
+    font-family:'DM Sans',sans-serif;font-size:.72rem;font-weight:500;
+    cursor:pointer;transition:all .2s;white-space:nowrap;
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent-mom),#c880a0);color:#fff;}
+  .btn-primary:hover{opacity:.85;transform:translateY(-1px);}
+  .btn-ghost{background:rgba(255,255,255,.07);color:var(--text-muted);border:1px solid var(--border);}
+  .btn-ghost:hover{background:rgba(255,255,255,.12);color:var(--text);}
+  .btn-export{background:linear-gradient(135deg,#80c8e8,#5090b8);color:#fff;}
+  .btn-import{background:linear-gradient(135deg,var(--accent-both),#60a870);color:#0a1a10;}
+  .btn-danger{background:rgba(255,80,80,.15);color:#ff6060;border:1px solid rgba(255,80,80,.2);}
+  .btn-danger:hover{background:rgba(255,80,80,.25);}
+  .btn-sync{background:linear-gradient(135deg,#a0c8ff,#6090d0);color:#fff;}
+  .btn-sync:hover{opacity:.88;}
+  .btn-sync:disabled{opacity:.5;cursor:default;}
+
+  /* save indicator */
+  #save-indicator{
+    display:flex;align-items:center;gap:4px;font-size:.63rem;color:var(--text-muted);
+    padding:4px 9px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--border);
+    white-space:nowrap;transition:color .3s;
+  }
+  #save-indicator.saved{color:var(--accent-both);}
+  #save-dot{width:6px;height:6px;border-radius:50%;background:var(--text-muted);transition:background .3s;}
+  #save-indicator.saved #save-dot{background:var(--accent-both);}
+
+  /* auth button */
+  #auth-btn{
+    display:flex;align-items:center;gap:6px;
+    padding:6px 13px;border-radius:20px;border:1px solid var(--border);
+    background:rgba(255,255,255,.07);color:var(--text);
+    font-family:'DM Sans',sans-serif;font-size:.72rem;font-weight:500;
+    cursor:pointer;transition:all .2s;white-space:nowrap;
+  }
+  #auth-btn:hover{background:rgba(255,255,255,.13);}
+  #auth-avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;display:none;}
+
+  /* cloud sync badge */
+  #sync-badge{
+    display:none;align-items:center;gap:4px;
+    font-size:.62rem;padding:3px 8px;border-radius:10px;
+    background:rgba(160,200,255,.1);border:1px solid rgba(160,200,255,.2);
+    color:#a0c8ff;white-space:nowrap;
+  }
+  #sync-badge.visible{display:flex;}
+  #sync-badge.syncing{color:var(--accent-gold);border-color:rgba(240,192,96,.3);}
+
+  /* ══ LEGEND BAR ══ */
+  .legend{
+    display:flex;align-items:center;gap:13px;
+    padding:6px 20px;background:var(--surface);border-bottom:1px solid var(--border);
+    font-size:.65rem;color:var(--text-muted);flex-wrap:wrap;
+  }
+  .legend-item{display:flex;align-items:center;gap:4px;}
+  .legend-dot{width:9px;height:9px;border-radius:50%;border:2px solid transparent;}
+  .drag-hint{margin-left:auto;font-size:.63rem;color:var(--text-muted);opacity:.65;}
+
+  /* ══ CANVAS ══ */
+  #tree-container{width:100%;overflow:auto;padding:40px 30px 100px;min-height:calc(100vh - 108px);position:relative;}
+  #tree-canvas{position:relative;}
+  svg#lines-svg{position:absolute;top:0;left:0;pointer-events:none;overflow:visible;}
+
+  /* ══ NODES ══ */
+  .person-node{
+    position:absolute;display:flex;flex-direction:column;align-items:center;
+    width:var(--node-size);z-index:5;user-select:none;-webkit-user-select:none;
+  }
+  .node-circle{
+    width:var(--node-size);height:var(--node-size);border-radius:50%;
+    border:3px solid var(--border);overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--surface2);transition:box-shadow .18s,border-color .18s;cursor:grab;
+  }
+  .person-node.dragging .node-circle{cursor:grabbing;box-shadow:0 8px 32px rgba(0,0,0,.5),0 0 0 3px rgba(255,255,255,.2);}
+  .person-node.dragging{z-index:50;}
+  .person-node.highlighted .node-circle{box-shadow:0 0 0 4px var(--accent-gold),0 0 20px rgba(240,192,96,.3);}
+  .node-circle.mom{border-color:var(--accent-mom);}
+  .node-circle.dad{border-color:var(--accent-dad);}
+  .node-circle.both{border-color:var(--accent-both);}
+  .node-circle img{width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none;}
+  .node-initials{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--text-muted);pointer-events:none;}
+  .node-label{text-align:center;margin-top:5px;line-height:1.25;max-width:90px;cursor:pointer;}
+  .node-name{font-size:.66rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px;}
+  .node-sub{font-size:.56rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px;}
+  .node-sub.mom{color:var(--accent-mom);}
+  .node-sub.dad{color:var(--accent-dad);}
+  .node-sub.both{color:var(--accent-both);}
+
+  /* ══ EMPTY STATE ══ */
+  #empty-state{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;}
+  #empty-state .big-icon{font-size:60px;margin-bottom:14px;opacity:.4;}
+  #empty-state h2{font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--text-muted);}
+  #empty-state p{font-size:.78rem;color:var(--text-muted);margin-top:7px;opacity:.6;}
+
+  /* ══ MODAL ══ */
+  .modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(5px);
+    z-index:200;align-items:center;justify-content:center;padding:18px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;
+    width:100%;max-width:490px;max-height:92vh;overflow-y:auto;padding:24px;
+    position:relative;box-shadow:0 24px 80px rgba(0,0,0,.65);
+  }
+  .modal h2{
+    font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:16px;
+    background:linear-gradient(135deg,var(--accent-mom),var(--accent-dad));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .modal-close{
+    position:absolute;top:14px;right:14px;background:none;border:none;
+    color:var(--text-muted);font-size:1.2rem;cursor:pointer;padding:4px 8px;border-radius:6px;
+  }
+  .modal-close:hover{background:rgba(255,255,255,.08);}
+  .form-group{margin-bottom:12px;}
+  .form-group label{
+    display:block;font-size:.68rem;font-weight:600;
+    text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:4px;
+  }
+  .form-group input,.form-group select,.form-group textarea{
+    width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border);
+    border-radius:8px;color:var(--text);padding:8px 11px;font-size:.79rem;
+    font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;resize:vertical;
+  }
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:rgba(168,232,192,.4);}
+  .form-group select option{background:var(--surface);}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .form-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end;}
+  .multi-select-box{
+    background:rgba(255,255,255,.04);border:1px solid var(--border);
+    border-radius:8px;max-height:120px;overflow-y:auto;padding:3px;
+  }
+  .ms-item{
+    display:flex;align-items:center;gap:7px;padding:5px 7px;
+    border-radius:5px;cursor:pointer;font-size:.75rem;color:var(--text-muted);transition:background .15s;
+  }
+  .ms-item:hover{background:rgba(255,255,255,.05);}
+  .ms-item.checked{color:var(--text);background:rgba(168,232,192,.07);}
+  .ms-item input[type=checkbox]{accent-color:var(--accent-both);width:13px;height:13px;cursor:pointer;flex-shrink:0;}
+  .ms-empty{font-size:.7rem;color:var(--text-muted);padding:9px;text-align:center;opacity:.6;}
+  .selected-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
+  .tag{
+    background:rgba(168,232,192,.1);border:1px solid rgba(168,232,192,.25);
+    border-radius:10px;padding:2px 7px;font-size:.64rem;color:var(--accent-both);
+    display:flex;align-items:center;gap:3px;
+  }
+  .tag button{background:none;border:none;color:inherit;cursor:pointer;font-size:.76rem;padding:0;line-height:1;}
+  #photo-preview-wrap{display:flex;align-items:center;gap:10px;margin-top:6px;}
+  #photo-preview{
+    width:46px;height:46px;border-radius:50%;border:2px solid var(--border);
+    background:var(--surface2);display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem;color:var(--text-muted);flex-shrink:0;overflow:hidden;
+  }
+  #photo-preview img{width:100%;height:100%;object-fit:cover;}
+
+  /* ══ DETAIL POPUP ══ */
+  #detail-popup{
+    display:none;position:fixed;z-index:150;
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:13px;padding:15px;width:225px;
+    box-shadow:0 12px 40px rgba(0,0,0,.55);
+  }
+  #detail-popup.open{display:block;}
+  .detail-photo{
+    width:58px;height:58px;border-radius:50%;border:3px solid var(--border);
+    margin:0 auto 8px;overflow:hidden;background:var(--surface2);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--text-muted);
+  }
+  .detail-photo img{width:100%;height:100%;object-fit:cover;}
+  .detail-name{font-family:'Playfair Display',serif;font-size:.92rem;text-align:center;margin-bottom:2px;}
+  .detail-meta{font-size:.64rem;color:var(--text-muted);text-align:center;margin-bottom:8px;line-height:1.4;}
+  .detail-facts{font-size:.68rem;color:var(--text-muted);line-height:1.5;border-top:1px solid var(--border);padding-top:7px;margin-bottom:8px;}
+  .detail-actions{display:flex;gap:5px;}
+  .detail-actions .btn{flex:1;justify-content:center;font-size:.66rem;padding:5px 6px;}
+
+  /* ══ AUTH MODAL ══ */
+  #auth-modal .modal{max-width:360px;text-align:center;}
+  #auth-modal .modal h2{justify-content:center;}
+  .auth-icon{font-size:48px;margin-bottom:12px;}
+  .auth-desc{font-size:.8rem;color:var(--text-muted);line-height:1.6;margin-bottom:20px;}
+  .auth-desc strong{color:var(--text);}
+  .btn-google{
+    width:100%;justify-content:center;gap:8px;
+    background:#fff;color:#333;font-size:.82rem;font-weight:600;
+    padding:10px 16px;border-radius:10px;border:none;
+    cursor:pointer;font-family:'DM Sans',sans-serif;
+    transition:box-shadow .2s;
+  }
+  .btn-google:hover{box-shadow:0 4px 16px rgba(0,0,0,.3);}
+  .auth-skip{font-size:.7rem;color:var(--text-muted);margin-top:12px;cursor:pointer;text-decoration:underline;}
+  .auth-skip:hover{color:var(--text);}
+
+  /* ══ CLOUD BANNER ══ */
+  #cloud-banner{
+    display:none;padding:9px 20px;
+    background:linear-gradient(135deg,rgba(160,200,255,.08),rgba(168,232,192,.06));
+    border-bottom:1px solid rgba(160,200,255,.15);
+    font-size:.72rem;color:#a0c8ff;
+    align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  #cloud-banner.visible{display:flex;}
+  #cloud-banner strong{color:var(--text);}
+
+  /* ══ RESET BTN ══ */
+  #reset-layout-btn{
+    position:fixed;bottom:20px;left:20px;
+    background:var(--surface2);border:1px solid var(--border);
+    border-radius:10px;padding:8px 13px;font-size:.7rem;color:var(--text-muted);
+    cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;z-index:50;
+  }
+  #reset-layout-btn:hover{background:rgba(255,255,255,.1);color:var(--text);}
+
+  /* ══ TOAST ══ */
+  #toast{
+    position:fixed;bottom:20px;right:20px;
+    background:var(--surface2);border:1px solid var(--border);
+    border-radius:10px;padding:10px 15px;font-size:.75rem;color:var(--text);
+    z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;
+  }
+  #toast.show{transform:translateY(0);opacity:1;}
+
+  ::-webkit-scrollbar{width:5px;height:5px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="header-left">
+    <div class="logo">🌳</div>
+    <div class="brand">
+      <h1 id="tree-title-display">My Family Tree</h1>
+      <input id="title-edit-input" type="text" maxlength="40" placeholder="Tree name...">
+      <p>OurFamilyTree</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="save-indicator" title="Auto-saves in your browser">
+      <div id="save-dot"></div>
+      <span id="save-label">Saved</span>
+    </div>
+    <div id="sync-badge" title="Synced to your account">☁ <span id="sync-label">Synced</span></div>
+    <div class="search-wrap">
+      <input type="text" id="search-input" placeholder="Search..." oninput="onSearch()">
+    </div>
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn mom-f"  onclick="setFilter('mom',this)">Mom's</button>
+      <button class="filter-btn dad-f"  onclick="setFilter('dad',this)">Dad's</button>
+    </div>
+    <button class="btn btn-primary" onclick="openAddModal()">＋ Add</button>
+    <button class="btn btn-export"  onclick="exportJSON()">↑ Export</button>
+    <button class="btn btn-import"  onclick="document.getElementById('import-file').click()">↓ Import</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button id="auth-btn" onclick="handleAuthClick()">
+      <img id="auth-avatar" src="" alt="">
+      <span id="auth-label">Sign in to sync ☁</span>
+    </button>
+  </div>
+</header>
+
+<!-- ══ CLOUD BANNER ══ -->
+<div id="cloud-banner">
+  ☁ <strong id="cloud-user-name">You</strong> are signed in — your tree syncs automatically across all your devices.
+  <span style="margin-left:auto;cursor:pointer;opacity:.7;font-size:.68rem" onclick="signOut()">Sign out</span>
+</div>
+
+<!-- ══ LEGEND ══ -->
+<div class="legend">
+  <span style="font-weight:600;color:var(--text)">Legend:</span>
+  <div class="legend-item"><div class="legend-dot" style="border-color:var(--accent-mom);background:rgba(232,160,191,.15)"></div>Mom's side</div>
+  <div class="legend-item"><div class="legend-dot" style="border-color:var(--accent-dad);background:rgba(128,200,232,.15)"></div>Dad's side</div>
+  <div class="legend-item"><div class="legend-dot" style="border-color:var(--accent-both);background:rgba(168,232,192,.15)"></div>Both sides</div>
+  <div class="legend-item"><div style="width:15px;height:2px;background:var(--line-spouse);border-radius:1px"></div>Spouse ♥</div>
+  <div class="legend-item"><div style="width:15px;height:2px;background:rgba(138,132,176,.7);border-radius:1px"></div>Parent–Child</div>
+  <div class="drag-hint">✦ Drag circles to rearrange · Click name to view details</div>
+</div>
+
+<!-- ══ TREE CANVAS ══ -->
+<div id="tree-container">
+  <div id="tree-canvas"><svg id="lines-svg"></svg></div>
+  <div id="empty-state">
+    <div class="big-icon">🌱</div>
+    <h2>Your tree is empty</h2>
+    <p>Click "＋ Add" to plant your first family member</p>
+  </div>
+</div>
+
+<button id="reset-layout-btn" onclick="resetLayout()">⟳ Auto-arrange</button>
+
+<!-- ══ DETAIL POPUP ══ -->
+<div id="detail-popup">
+  <div class="detail-photo" id="dp-photo"></div>
+  <div class="detail-name"  id="dp-name"></div>
+  <div class="detail-meta"  id="dp-meta"></div>
+  <div class="detail-facts" id="dp-facts"></div>
+  <div class="detail-actions">
+    <button class="btn btn-ghost"  onclick="editFromDetail()">✏️ Edit</button>
+    <button class="btn btn-danger" onclick="deleteFromDetail()">🗑</button>
+  </div>
+</div>
+
+<!-- ══ ADD/EDIT MODAL ══ -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 id="modal-title">Add Person</h2>
+    <div class="form-group">
+      <label>Full Name *</label>
+      <input type="text" id="f-name" placeholder="e.g. Maria Lopez">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Relation / Role</label>
+        <input type="text" id="f-relation" placeholder="e.g. Aunt, Uncle">
+      </div>
+      <div class="form-group">
+        <label>Family Side</label>
+        <select id="f-side">
+          <option value="both">Both sides</option>
+          <option value="mom">Mom's side</option>
+          <option value="dad">Dad's side</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Birth Year</label>
+        <input type="number" id="f-birth" placeholder="e.g. 1945" min="1800" max="2100">
+      </div>
+      <div class="form-group">
+        <label>Death Year (if applicable)</label>
+        <input type="number" id="f-death" placeholder="e.g. 2005" min="1800" max="2100">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Generation Row <span style="font-size:.61rem;font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px;color:var(--accent-both)">— which row of the tree?</span></label>
+      <select id="f-gen">
+        <option value="0">Gen 0 — Great-Grandparents (top)</option>
+        <option value="1">Gen 1 — Grandparents</option>
+        <option value="2" selected>Gen 2 — Parents / Aunts / Uncles</option>
+        <option value="3">Gen 3 — You / Siblings / Cousins</option>
+        <option value="4">Gen 4 — Your Children</option>
+        <option value="5">Gen 5 — Grandchildren</option>
+        <option value="6">Gen 6 — Great-Grandchildren</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Spouse / Partner <span style="font-size:.61rem;font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px;color:var(--text-muted)">— draws a ♥ line</span></label>
+      <select id="f-spouse"><option value="">— None —</option></select>
+    </div>
+    <div class="form-group">
+      <label>Parents <span style="font-size:.61rem;font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px;color:var(--text-muted)">— tick to connect with a line</span></label>
+      <div class="multi-select-box" id="parents-list"></div>
+      <div class="selected-tags" id="parents-tags"></div>
+    </div>
+    <div class="form-group">
+      <label>Photo URL <span style="font-size:.61rem;font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px;color:var(--text-muted)">(optional)</span></label>
+      <input type="url" id="f-photo" placeholder="https://example.com/photo.jpg" oninput="previewPhoto()">
+      <div id="photo-preview-wrap"><div id="photo-preview">👤</div><span style="font-size:.66rem;color:var(--text-muted)">Preview</span></div>
+    </div>
+    <div class="form-group">
+      <label>Facts / Memories <span style="font-size:.61rem;font-weight:400;text-transform:none;letter-spacing:0;margin-left:4px;color:var(--text-muted)">(one per line)</span></label>
+      <textarea id="f-facts" rows="3" placeholder="Loved gardening&#10;Made the best apple pie"></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost"  onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="delete-btn" onclick="deletePerson()" style="display:none">🗑 Delete</button>
+      <button class="btn btn-primary" onclick="savePerson()">✓ Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ AUTH MODAL ══ -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal" style="text-align:center">
+    <button class="modal-close" onclick="closeAuthModal()">✕</button>
+    <div class="auth-icon">☁</div>
+    <h2 style="justify-content:center">Sync your tree</h2>
+    <p class="auth-desc">
+      <strong>No account needed</strong> to use OurFamilyTree — your tree already saves automatically in this browser.<br><br>
+      Sign in with Google to <strong>sync across all your devices</strong> and keep a cloud backup.
+    </p>
+    <button class="btn-google" onclick="signInWithGoogle()">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.35-8.16 2.35-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Continue with Google
+    </button>
+    <p class="auth-skip" onclick="closeAuthModal()">No thanks, I'll use local saving only</p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ══ FIREBASE SDK ══ -->
+<script type="module">
+// ─────────────────────────────────────────────────────────────
+//  FIREBASE CONFIG  ← You will replace this block in setup.md
+// ─────────────────────────────────────────────────────────────
+import { initializeApp }          from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut as fbSignOut, onAuthStateChanged }
+                                   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, doc, setDoc, getDoc, onSnapshot }
+                                   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+// ⚠️  PASTE YOUR FIREBASE CONFIG HERE (see SETUP.md step 3)
+const firebaseConfig = {
+  apiKey:            "PASTE_YOUR_API_KEY",
+  authDomain:        "PASTE_YOUR_AUTH_DOMAIN",
+  projectId:         "PASTE_YOUR_PROJECT_ID",
+  storageBucket:     "PASTE_YOUR_STORAGE_BUCKET",
+  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
+  appId:             "PASTE_YOUR_APP_ID"
+};
+
+let app, auth, db, currentUser = null, unsubSnapshot = null;
+let firebaseReady = false;
+
+try {
+  app  = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db   = getFirestore(app);
+  firebaseReady = true;
+
+  onAuthStateChanged(auth, user => {
+    currentUser = user;
+    updateAuthUI(user);
+    if (user) {
+      startCloudSync(user.uid);
+    } else {
+      if (unsubSnapshot) { unsubSnapshot(); unsubSnapshot = null; }
+      setBadge('');
+    }
+  });
+} catch(e) {
+  // Firebase not configured yet — runs in local-only mode
+  console.warn('Firebase not configured — running in local-only mode');
+}
+
+// expose to global scope for onclick handlers
+window._fb = {
+  signInWithGoogle: async () => {
+    if (!firebaseReady) { toast('Firebase not configured yet. See SETUP.md'); return; }
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+    } catch(e) { toast('Sign in failed: ' + e.message); }
+  },
+  signOut: async () => {
+    if (!firebaseReady) return;
+    try { await fbSignOut(auth); toast('Signed out'); } catch(e) {}
+  },
+  pushToCloud: async (data) => {
+    if (!firebaseReady || !currentUser) return;
+    setBadge('syncing');
+    try {
+      await setDoc(doc(db, 'trees', currentUser.uid), { ...data, updatedAt: new Date().toISOString() });
+      setBadge('synced');
+    } catch(e) {
+      setBadge('error');
+      console.error('Cloud sync failed', e);
+    }
+  }
+};
+
+function startCloudSync(uid) {
+  if (unsubSnapshot) unsubSnapshot();
+  unsubSnapshot = onSnapshot(doc(db, 'trees', uid), snap => {
+    if (snap.exists()) {
+      const data = snap.data();
+      const localUpdated = localStorage.getItem('ftree_updated') || '';
+      // only pull if cloud is newer
+      if (!localUpdated || (data.updatedAt && data.updatedAt > localUpdated)) {
+        if (data.people) {
+          window._treeState.people = data.people;
+          window._treeState.customPositions = data.customPositions || {};
+          window._treeState.treeTitle = data.treeTitle || window._treeState.treeTitle;
+          document.getElementById('tree-title-display').textContent = window._treeState.treeTitle;
+          window._treeState.saveLocal();
+          window._treeState.render();
+          setBadge('synced');
+          toast('Tree synced from cloud ☁');
+        }
+      } else {
+        setBadge('synced');
+      }
+    } else {
+      // nothing in cloud yet — push local data up
+      window._fb.pushToCloud({
+        people: window._treeState.people,
+        customPositions: window._treeState.customPositions,
+        treeTitle: window._treeState.treeTitle
+      });
+    }
+  });
+}
+
+function updateAuthUI(user) {
+  const btn    = document.getElementById('auth-btn');
+  const label  = document.getElementById('auth-label');
+  const avatar = document.getElementById('auth-avatar');
+  const banner = document.getElementById('cloud-banner');
+
+  if (user) {
+    label.textContent = user.displayName ? user.displayName.split(' ')[0] : 'Account';
+    if (user.photoURL) { avatar.src = user.photoURL; avatar.style.display = 'block'; }
+    banner.classList.add('visible');
+    document.getElementById('cloud-user-name').textContent = user.displayName || 'You';
+  } else {
+    label.textContent = 'Sign in to sync ☁';
+    avatar.style.display = 'none';
+    banner.classList.remove('visible');
+  }
+}
+
+function setBadge(state) {
+  const badge = document.getElementById('sync-badge');
+  const label = document.getElementById('sync-label');
+  badge.className = 'visible';
+  if (state === 'syncing') { badge.classList.add('syncing'); label.textContent = 'Syncing…'; }
+  else if (state === 'synced') { badge.classList.remove('syncing'); label.textContent = 'Synced ✓'; }
+  else if (state === 'error')  { badge.classList.add('syncing'); label.textContent = 'Sync error'; }
+  else { badge.className = ''; }
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+</script>
+
+<!-- ══ MAIN APP LOGIC ══ -->
+<script>
+// ════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════
+let people          = [];
+let treeTitle       = 'My Family Tree';
+let customPositions = {};
+let editingId       = null;
+let detailId        = null;
+let currentFilter   = 'all';
+let searchQuery     = '';
+let selectedParentIds = [];
+
+const NODE_W  = 72, NODE_H  = 72;
+const GAP_X   = 44, GAP_Y   = 96;
+const LABEL_H = 38, ROW_H   = NODE_H + LABEL_H + GAP_Y;
+const SPOUSE_G = 20, PAD    = 52;
+
+// expose tree state for firebase module
+window._treeState = {
+  get people()          { return people; },
+  set people(v)         { people = v; },
+  get customPositions() { return customPositions; },
+  set customPositions(v){ customPositions = v; },
+  get treeTitle()       { return treeTitle; },
+  set treeTitle(v)      { treeTitle = v; },
+  saveLocal, render
+};
+
+function uid()  { return 'p_'+Date.now()+'_'+Math.random().toString(36).slice(2,7); }
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function initials(n){ return (n||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+function genLabel(g){ return {0:'Great-Grandparent',1:'Grandparent',2:'Parent/Aunt/Uncle',3:'Your Gen',4:'Child',5:'Grandchild',6:'Great-Grandchild'}[g]||`Gen ${g}`; }
+function sideClass(p){ return p.side||'both'; }
+function spouseColor(p){ return p.side==='mom'?'var(--line-mom)':p.side==='dad'?'var(--line-dad)':p.side==='both'?'var(--line-both)':'var(--line-spouse)'; }
+
+// ════════════════════════════════════════════════
+// LOCAL PERSIST
+// ════════════════════════════════════════════════
+let saveTimer, saveIndicatorTimer;
+
+function scheduleSave() {
+  setSaveIndicator(false);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saveAll(); }, 900);
+}
+
+function saveAll() {
+  saveLocal();
+  // push to cloud if signed in
+  if (window._fb && window._fb.pushToCloud) {
+    window._fb.pushToCloud({ people, customPositions, treeTitle });
+  }
+}
+
+function saveLocal() {
+  const now = new Date().toISOString();
+  localStorage.setItem('ftree_v3_people',  JSON.stringify(people));
+  localStorage.setItem('ftree_v3_title',   treeTitle);
+  localStorage.setItem('ftree_v3_pos',     JSON.stringify(customPositions));
+  localStorage.setItem('ftree_updated',    now);
+  setSaveIndicator(true);
+}
+
+function load() {
+  try { const p = localStorage.getItem('ftree_v3_people'); if(p) people = JSON.parse(p); } catch(e){}
+  try { const c = localStorage.getItem('ftree_v3_pos');    if(c) customPositions = JSON.parse(c); } catch(e){}
+  const t = localStorage.getItem('ftree_v3_title');
+  if(t) { treeTitle = t; document.getElementById('tree-title-display').textContent = t; }
+}
+
+function setSaveIndicator(saved) {
+  const el = document.getElementById('save-indicator');
+  const lb = document.getElementById('save-label');
+  if(saved) { el.classList.add('saved'); lb.textContent = 'Saved ✓'; }
+  else      { el.classList.remove('saved'); lb.textContent = 'Saving…'; }
+}
+
+// ════════════════════════════════════════════════
+// AUTH WRAPPERS (called from onclick)
+// ════════════════════════════════════════════════
+function handleAuthClick() {
+  if (document.getElementById('auth-label').textContent.includes('Sign in')) {
+    document.getElementById('auth-modal').classList.add('open');
+  } else {
+    // already signed in — show sign out option in cloud banner
+    document.getElementById('cloud-banner').scrollIntoView({behavior:'smooth'});
+  }
+}
+function signInWithGoogle() {
+  closeAuthModal();
+  if (window._fb) window._fb.signInWithGoogle();
+  else toast('Firebase not configured yet. See SETUP.md');
+}
+function signOut() {
+  if (window._fb) window._fb.signOut();
+}
+function closeAuthModal() {
+  document.getElementById('auth-modal').classList.remove('open');
+}
+
+// ════════════════════════════════════════════════
+// LAYOUT
+// ════════════════════════════════════════════════
+function computeAutoLayout(pool) {
+  if(!pool.length) return {};
+  const byGen = {};
+  for(const p of pool) { const g = p.gen??2; (byGen[g]=byGen[g]||[]).push(p); }
+  const genKeys = Object.keys(byGen).map(Number).sort((a,b)=>a-b);
+  const pos = {}, rowW = {};
+  genKeys.forEach((g, gi) => {
+    const members = byGen[g];
+    const placed = new Set(), clusters = [];
+    for(const p of members) {
+      if(placed.has(p.id)) continue; placed.add(p.id);
+      const cl = [p];
+      if(p.spouseId) { const sp=pool.find(x=>x.id===p.spouseId); if(sp&&(sp.gen??2)===g&&!placed.has(sp.id)){cl.push(sp);placed.add(sp.id);} }
+      clusters.push(cl);
+    }
+    let x = 0;
+    clusters.forEach(cl => {
+      cl.forEach((p,ci) => { pos[p.id] = {x: x+ci*(NODE_W+SPOUSE_G), y: gi*ROW_H}; });
+      x += cl.length*NODE_W+(cl.length-1)*SPOUSE_G+GAP_X;
+    });
+    rowW[g] = Math.max(0, x-GAP_X);
+  });
+  const maxW = Math.max(...Object.values(rowW), 300);
+  genKeys.forEach(g => {
+    const off = (maxW-rowW[g])/2;
+    for(const p of byGen[g]) { if(pos[p.id]) pos[p.id].x += off; }
+  });
+  return pos;
+}
+
+function resetLayout() {
+  customPositions = {};
+  saveAll();
+  render();
+  toast('Layout reset ✓');
+}
+
+// ════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════
+function visible() {
+  return people.filter(p => {
+    if(currentFilter==='mom' && p.side!=='mom' && p.side!=='both') return false;
+    if(currentFilter==='dad' && p.side!=='dad' && p.side!=='both') return false;
+    if(searchQuery) { const q=searchQuery.toLowerCase(); if(!p.name.toLowerCase().includes(q)&&!(p.relation||'').toLowerCase().includes(q)) return false; }
+    return true;
+  });
+}
+
+function render() {
+  const canvas = document.getElementById('tree-canvas');
+  const svg    = document.getElementById('lines-svg');
+  const empty  = document.getElementById('empty-state');
+  canvas.querySelectorAll('.person-node').forEach(n=>n.remove());
+  svg.innerHTML = '';
+
+  const pool = visible();
+  if(!pool.length) {
+    empty.style.display = people.length ? 'none' : 'block';
+    canvas.style.width = '100%'; canvas.style.height = '400px'; return;
+  }
+  empty.style.display = 'none';
+
+  const autoPos = computeAutoLayout(pool);
+  const pos = {};
+  let maxX = 0, maxY = 0;
+  pool.forEach(p => {
+    const cp = customPositions[p.id];
+    const ap = autoPos[p.id] || {x:0, y:0};
+    pos[p.id] = cp ? {x:cp.x, y:cp.y} : {x:ap.x+PAD, y:ap.y+PAD};
+    maxX = Math.max(maxX, pos[p.id].x+NODE_W+PAD);
+    maxY = Math.max(maxY, pos[p.id].y+NODE_H+LABEL_H+PAD);
+  });
+
+  const canvasW = Math.max(maxX+PAD, 600);
+  const canvasH = Math.max(maxY+60, 400);
+  canvas.style.width  = canvasW+'px';
+  canvas.style.height = canvasH+'px';
+  svg.setAttribute('viewBox', `0 0 ${canvasW} ${canvasH}`);
+  svg.style.width = canvasW+'px'; svg.style.height = canvasH+'px';
+
+  pool.forEach(p => {
+    const {x,y} = pos[p.id];
+    const node = document.createElement('div');
+    node.className = 'person-node';
+    node.dataset.id = p.id;
+    node.style.left = x+'px'; node.style.top = y+'px';
+    if(searchQuery && p.name.toLowerCase().includes(searchQuery.toLowerCase())) node.classList.add('highlighted');
+
+    const photo = p.photo
+      ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.style.display='none'">`
+      : `<span class="node-initials">${initials(p.name)}</span>`;
+    const yrs = p.birth ? `${p.birth}${p.death?'–'+p.death:'–Pres.'}` : '';
+
+    node.innerHTML = `
+      <div class="node-circle ${sideClass(p)}" data-drag-id="${p.id}">${photo}</div>
+      <div class="node-label" data-label-id="${p.id}">
+        <div class="node-name" title="${esc(p.name)}">${esc(p.name)}</div>
+        ${p.relation?`<div class="node-sub ${sideClass(p)}">${esc(p.relation)}</div>`:''}
+        ${yrs?`<div class="node-sub">${yrs}</div>`:''}
+      </div>`;
+
+    node.querySelector('.node-circle').addEventListener('mousedown', e=>startDrag(e,p.id,pos));
+    node.querySelector('.node-circle').addEventListener('touchstart', e=>startDrag(e,p.id,pos),{passive:false});
+    node.querySelector('.node-label').addEventListener('click', e=>{ e.stopPropagation(); showDetail(p.id,x,y); });
+    canvas.appendChild(node);
+  });
+
+  drawLines(svg, pool, pos);
+}
+
+function drawLines(svg, pool, pos) {
+  pool.forEach(child => {
+    if(!child.parentIds||!child.parentIds.length) return;
+    const cp = pos[child.id]; if(!cp) return;
+    const cX = cp.x+NODE_W/2, cTop = cp.y;
+    const parents = child.parentIds.map(id=>pool.find(x=>x.id===id)).filter(pp=>pp&&pos[pp.id]);
+    if(!parents.length) return;
+    if(parents.length===1) {
+      const pp=parents[0], pp2=pos[pp.id];
+      const pX=pp2.x+NODE_W/2, pB=pp2.y+NODE_H, mY=(pB+cTop)/2;
+      svgPath(svg,`M${pX},${pB} C${pX},${mY} ${cX},${mY} ${cX},${cTop}`);
+    } else {
+      const xs=parents.map(pp=>pos[pp.id].x+NODE_W/2);
+      const avgX=xs.reduce((s,v)=>s+v,0)/xs.length;
+      const botY=Math.max(...parents.map(pp=>pos[pp.id].y+NODE_H));
+      const jY=botY+(cTop-botY)*.42;
+      parents.forEach(pp=>{ const pX=pos[pp.id].x+NODE_W/2, pB=pos[pp.id].y+NODE_H; svgPath(svg,`M${pX},${pB} L${pX},${jY}`); });
+      const sortX=[...xs].sort((a,b)=>a-b);
+      svgPath(svg,`M${sortX[0]},${jY} L${sortX[sortX.length-1]},${jY}`);
+      svgPath(svg,`M${avgX},${jY} L${cX},${jY} L${cX},${cTop}`);
+    }
+  });
+  const drawn = new Set();
+  pool.forEach(p => {
+    if(!p.spouseId) return;
+    const key=[p.id,p.spouseId].sort().join('_');
+    if(drawn.has(key)) return; drawn.add(key);
+    const sp=pool.find(x=>x.id===p.spouseId); if(!sp) return;
+    const a=pos[p.id],b=pos[sp.id]; if(!a||!b) return;
+    const left=a.x<b.x?a:b, right=a.x<b.x?b:a;
+    const x1=left.x+NODE_W, y1=left.y+NODE_H/2, x2=right.x, y2=right.y+NODE_H/2;
+    const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+    ln.setAttribute('x1',x1);ln.setAttribute('y1',y1);ln.setAttribute('x2',x2);ln.setAttribute('y2',y2);
+    ln.setAttribute('stroke',spouseColor(p));ln.setAttribute('stroke-width','2');
+    svg.appendChild(ln);
+    const ht=document.createElementNS('http://www.w3.org/2000/svg','text');
+    ht.setAttribute('x',(x1+x2)/2);ht.setAttribute('y',y1+5);
+    ht.setAttribute('text-anchor','middle');ht.setAttribute('font-size','12');
+    ht.setAttribute('fill',spouseColor(p));ht.textContent='♥';
+    svg.appendChild(ht);
+  });
+}
+
+function svgPath(svg,d) {
+  const el=document.createElementNS('http://www.w3.org/2000/svg','path');
+  el.setAttribute('d',d);el.setAttribute('fill','none');
+  el.setAttribute('stroke','rgba(138,132,176,.6)');el.setAttribute('stroke-width','1.8');
+  el.setAttribute('stroke-linecap','round');
+  svg.appendChild(el);
+}
+
+// ════════════════════════════════════════════════
+// DRAG & DROP
+// ════════════════════════════════════════════════
+let dragState = null;
+
+function startDrag(e, personId, currentPos) {
+  e.preventDefault(); e.stopPropagation();
+  const isTouch = e.type==='touchstart';
+  const touch   = isTouch ? e.touches[0] : e;
+  const node    = document.querySelector(`.person-node[data-id="${personId}"]`);
+  const canvas  = document.getElementById('tree-canvas');
+  const nodeRect = node.getBoundingClientRect();
+  const offsetX  = touch.clientX - nodeRect.left;
+  const offsetY  = touch.clientY - nodeRect.top;
+  node.classList.add('dragging');
+  document.getElementById('detail-popup').classList.remove('open');
+  dragState = { personId, node, canvas, offsetX, offsetY, moved:false };
+  if(isTouch) {
+    document.addEventListener('touchmove',  onDragMove, {passive:false});
+    document.addEventListener('touchend',   onDragEnd);
+    document.addEventListener('touchcancel',onDragEnd);
+  } else {
+    document.addEventListener('mousemove', onDragMove);
+    document.addEventListener('mouseup',   onDragEnd);
+  }
+}
+
+function onDragMove(e) {
+  if(!dragState) return;
+  e.preventDefault();
+  const isTouch = e.type==='touchmove';
+  const touch   = isTouch ? e.touches[0] : e;
+  const cRect   = dragState.canvas.getBoundingClientRect();
+  let x = touch.clientX - cRect.left - dragState.offsetX;
+  let y = touch.clientY - cRect.top  - dragState.offsetY;
+  x = Math.max(0,x); y = Math.max(0,y);
+  dragState.node.style.left = x+'px';
+  dragState.node.style.top  = y+'px';
+  dragState.moved = true;
+  redrawLinesOnly(x, y, dragState.personId);
+}
+
+function onDragEnd() {
+  if(!dragState) return;
+  const {personId, node, moved} = dragState;
+  if(moved) {
+    customPositions[personId] = { x:parseFloat(node.style.left), y:parseFloat(node.style.top) };
+    scheduleSave();
+  }
+  node.classList.remove('dragging');
+  document.removeEventListener('mousemove',  onDragMove);
+  document.removeEventListener('mouseup',    onDragEnd);
+  document.removeEventListener('touchmove',  onDragMove);
+  document.removeEventListener('touchend',   onDragEnd);
+  document.removeEventListener('touchcancel',onDragEnd);
+  dragState = null;
+}
+
+function redrawLinesOnly(dragX, dragY, dragId) {
+  const pool = visible();
+  const svg  = document.getElementById('lines-svg');
+  svg.innerHTML = '';
+  const pos = {};
+  pool.forEach(p => {
+    const el = document.querySelector(`.person-node[data-id="${p.id}"]`);
+    if(!el) return;
+    pos[p.id] = { x: p.id===dragId ? dragX : parseFloat(el.style.left), y: p.id===dragId ? dragY : parseFloat(el.style.top) };
+  });
+  drawLines(svg, pool, pos);
+}
+
+// ════════════════════════════════════════════════
+// DETAIL POPUP
+// ════════════════════════════════════════════════
+function showDetail(id, nx, ny) {
+  const p = people.find(x=>x.id===id); if(!p) return;
+  detailId = id;
+  const ph = document.getElementById('dp-photo');
+  ph.innerHTML = p.photo ? `<img src="${esc(p.photo)}" alt="">` : initials(p.name);
+  document.getElementById('dp-name').textContent = p.name;
+  const sideStr = p.side==='mom'?"Mom's side":p.side==='dad'?"Dad's side":"Both sides";
+  const yrs = p.birth ? `${p.birth}${p.death?'–'+p.death:'–Present'}` : '';
+  document.getElementById('dp-meta').textContent = [p.relation,sideStr,yrs].filter(Boolean).join(' · ');
+  const fc = document.getElementById('dp-facts');
+  if(p.facts&&p.facts.trim()) { fc.innerHTML=p.facts.split('\n').filter(Boolean).map(f=>`• ${esc(f)}`).join('<br>'); fc.style.display='block'; }
+  else fc.style.display='none';
+  const popup = document.getElementById('detail-popup');
+  popup.classList.add('open');
+  const cr = document.getElementById('tree-container').getBoundingClientRect();
+  const sc = document.getElementById('tree-container');
+  let l = nx+cr.left-sc.scrollLeft+NODE_W+10;
+  let t = ny+cr.top -sc.scrollTop;
+  if(l+240>window.innerWidth)  l = nx+cr.left-sc.scrollLeft-245;
+  if(t+230>window.innerHeight) t = window.innerHeight-240;
+  popup.style.left = Math.max(8,l)+'px';
+  popup.style.top  = Math.max(8,t)+'px';
+}
+function editFromDetail()   { document.getElementById('detail-popup').classList.remove('open'); openEditModal(detailId); }
+function deleteFromDetail() { document.getElementById('detail-popup').classList.remove('open'); if(confirm('Remove this person?')) removePerson(detailId); }
+document.addEventListener('click', e => {
+  if(!document.getElementById('detail-popup').contains(e.target)&&!e.target.closest('.person-node'))
+    document.getElementById('detail-popup').classList.remove('open');
+});
+
+// ════════════════════════════════════════════════
+// MODAL
+// ════════════════════════════════════════════════
+function openAddModal() {
+  editingId=null;
+  document.getElementById('modal-title').textContent='Add Person';
+  document.getElementById('delete-btn').style.display='none';
+  clearForm(); buildDropdowns(null);
+  document.getElementById('modal').classList.add('open');
+}
+function openEditModal(id) {
+  const p=people.find(x=>x.id===id); if(!p) return;
+  editingId=id;
+  document.getElementById('modal-title').textContent='Edit Person';
+  document.getElementById('delete-btn').style.display='block';
+  document.getElementById('f-name').value    =p.name    ||'';
+  document.getElementById('f-relation').value=p.relation||'';
+  document.getElementById('f-side').value    =p.side    ||'both';
+  document.getElementById('f-birth').value   =p.birth   ||'';
+  document.getElementById('f-death').value   =p.death   ||'';
+  document.getElementById('f-gen').value     =p.gen     ??2;
+  document.getElementById('f-photo').value   =p.photo   ||'';
+  document.getElementById('f-facts').value   =p.facts   ||'';
+  previewPhoto();
+  selectedParentIds=[...(p.parentIds||[])];
+  buildDropdowns(id);
+  document.getElementById('f-spouse').value=p.spouseId||'';
+  renderTags();
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); editingId=null; selectedParentIds=[]; }
+function clearForm() {
+  ['f-name','f-relation','f-birth','f-death','f-photo','f-facts'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-side').value='both'; document.getElementById('f-gen').value=2;
+  document.getElementById('photo-preview').innerHTML='👤';
+  selectedParentIds=[]; document.getElementById('parents-tags').innerHTML='';
+}
+document.getElementById('modal').addEventListener('click', e=>{ if(e.target===document.getElementById('modal')) closeModal(); });
+document.getElementById('auth-modal').addEventListener('click', e=>{ if(e.target===document.getElementById('auth-modal')) closeAuthModal(); });
+
+// ════════════════════════════════════════════════
+// DROPDOWNS
+// ════════════════════════════════════════════════
+function buildDropdowns(excludeId) {
+  const others = people.filter(p=>p.id!==excludeId);
+  const ss = document.getElementById('f-spouse');
+  ss.innerHTML = '<option value="">— None —</option>';
+  [...others].sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
+    const o=document.createElement('option'); o.value=p.id;
+    o.textContent=p.name+(p.relation?` (${p.relation})`:'');
+    ss.appendChild(o);
+  });
+  const list = document.getElementById('parents-list');
+  list.innerHTML = '';
+  if(!others.length) { list.innerHTML='<div class="ms-empty">Add more people first</div>'; return; }
+  const sorted=[...others].sort((a,b)=>(a.gen??2)-(b.gen??2)||a.name.localeCompare(b.name));
+  sorted.forEach(p=>{
+    const checked=selectedParentIds.includes(p.id);
+    const row=document.createElement('div');
+    row.className='ms-item'+(checked?' checked':'');
+    row.innerHTML=`<input type="checkbox" id="chk_${p.id}" ${checked?'checked':''}><label for="chk_${p.id}" style="cursor:pointer;flex:1">${esc(p.name)}<span style="opacity:.42;font-size:.6rem;margin-left:4px">${p.relation?esc(p.relation)+' · ':''}${genLabel(p.gen??2)}</span></label>`;
+    row.querySelector('input').addEventListener('change',e=>{
+      if(e.target.checked){ if(!selectedParentIds.includes(p.id)) selectedParentIds.push(p.id); row.classList.add('checked'); }
+      else { selectedParentIds=selectedParentIds.filter(x=>x!==p.id); row.classList.remove('checked'); }
+      renderTags();
+    });
+    list.appendChild(row);
+  });
+}
+function renderTags() {
+  const tags=document.getElementById('parents-tags'); tags.innerHTML='';
+  selectedParentIds.forEach(id=>{
+    const p=people.find(x=>x.id===id); if(!p) return;
+    const t=document.createElement('div'); t.className='tag';
+    t.innerHTML=`${esc(p.name)} <button onclick="removeTag('${id}')">×</button>`;
+    tags.appendChild(t);
+  });
+}
+function removeTag(id) {
+  selectedParentIds=selectedParentIds.filter(x=>x!==id);
+  const chk=document.getElementById('chk_'+id);
+  if(chk){ chk.checked=false; chk.closest('.ms-item').classList.remove('checked'); }
+  renderTags();
+}
+
+// ════════════════════════════════════════════════
+// SAVE / DELETE PERSON
+// ════════════════════════════════════════════════
+function savePerson() {
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){ alert('Name is required'); return; }
+  const spouseId=document.getElementById('f-spouse').value||null;
+  const data={
+    name, relation:document.getElementById('f-relation').value.trim(),
+    side:document.getElementById('f-side').value,
+    birth:document.getElementById('f-birth').value.trim(),
+    death:document.getElementById('f-death').value.trim(),
+    gen:parseInt(document.getElementById('f-gen').value),
+    spouseId, parentIds:[...selectedParentIds],
+    photo:document.getElementById('f-photo').value.trim(),
+    facts:document.getElementById('f-facts').value.trim(),
+  };
+  if(editingId) {
+    const idx=people.findIndex(x=>x.id===editingId);
+    if(idx>-1){
+      const old=people[idx];
+      if(old.spouseId&&old.spouseId!==spouseId){ const os=people.find(x=>x.id===old.spouseId); if(os&&os.spouseId===editingId) os.spouseId=null; }
+      people[idx]={...people[idx],...data};
+    }
+  } else { data.id=uid(); people.push(data); }
+  if(spouseId){ const sp=people.find(x=>x.id===spouseId); if(sp) sp.spouseId=editingId||data.id; }
+  saveAll(); render(); closeModal();
+  toast(editingId?'Person updated ✓':'Person added ✓');
+}
+function deletePerson() { if(!editingId||!confirm('Delete this person?')) return; removePerson(editingId); closeModal(); }
+function removePerson(id) {
+  const p=people.find(x=>x.id===id);
+  if(p&&p.spouseId){ const sp=people.find(x=>x.id===p.spouseId); if(sp) sp.spouseId=null; }
+  people.forEach(x=>{ if(x.parentIds) x.parentIds=x.parentIds.filter(pid=>pid!==id); });
+  people=people.filter(x=>x.id!==id);
+  delete customPositions[id];
+  saveAll(); render(); toast('Person removed');
+}
+
+// ════════════════════════════════════════════════
+// PHOTO / SEARCH / FILTER
+// ════════════════════════════════════════════════
+function previewPhoto() {
+  const url=document.getElementById('f-photo').value.trim();
+  document.getElementById('photo-preview').innerHTML=url
+    ?`<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.parentElement.innerHTML='👤'">`:'👤';
+}
+function onSearch() { searchQuery=document.getElementById('search-input').value.trim(); render(); }
+function setFilter(f,btn) { currentFilter=f; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); render(); }
+
+// ════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ════════════════════════════════════════════════
+function exportJSON() {
+  const blob=new Blob([JSON.stringify({treeTitle,people,customPositions,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=(treeTitle.replace(/\s+/g,'_')||'our_family_tree')+'.json'; a.click();
+  toast('Exported ✓');
+}
+function importJSON(e) {
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try {
+      const d=JSON.parse(ev.target.result);
+      if(d.people&&Array.isArray(d.people)){
+        if(confirm(`Import "${d.treeTitle||'Family Tree'}" (${d.people.length} people)?\nThis replaces your current tree.`)){
+          people=d.people; customPositions=d.customPositions||{};
+          if(d.treeTitle){ treeTitle=d.treeTitle; document.getElementById('tree-title-display').textContent=treeTitle; }
+          saveAll(); render(); toast(`Imported ${people.length} people ✓`);
+        }
+      } else alert('Invalid file format.');
+    } catch(err){ alert('Could not read file: '+err.message); }
+    e.target.value='';
+  };
+  r.readAsText(file);
+}
+
+// ════════════════════════════════════════════════
+// TITLE EDIT
+// ════════════════════════════════════════════════
+document.getElementById('tree-title-display').addEventListener('click',()=>{
+  document.getElementById('tree-title-display').style.display='none';
+  const inp=document.getElementById('title-edit-input');
+  inp.style.display='block'; inp.value=treeTitle; inp.focus();
+});
+function saveTitle(){
+  const inp=document.getElementById('title-edit-input'),disp=document.getElementById('tree-title-display');
+  const v=inp.value.trim(); if(v){ treeTitle=v; disp.textContent=v; saveAll(); }
+  inp.style.display='none'; disp.style.display='block';
+}
+document.getElementById('title-edit-input').addEventListener('blur',saveTitle);
+document.getElementById('title-edit-input').addEventListener('keydown',e=>{ if(e.key==='Enter') saveTitle(); });
+
+// ════════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════════
+let toastTimer;
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2800); }
+
+// ════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  load();
+  setSaveIndicator(true);
+  render();
+});
+window.addEventListener('resize', render);
+</script>
+</body>
+</html>
